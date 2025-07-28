@@ -1,7 +1,7 @@
 import google.generativeai as genai
 
 # Configure Gemini API (paste your key below)
-genai.configure(api_key="AIzaSyD4QTvKZmtHFC8HS3ryx5ocEg0ggGSidgk")
+genai.configure(api_key="gemini_api_key_here")
 
 def ask_gemini(prompt):
     try:
