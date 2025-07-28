@@ -434,10 +434,8 @@ class VSCodeEditor:
     def add_ai_message(self, sender, message):
         """Add message to AI conversation"""
         self.ai_conversation.config(state=tk.NORMAL)
-        
         # Add timestamp
         timestamp = datetime.now().strftime("%H:%M")
-        
         # Add sender header
         if sender == "You":
             header = f"\n👤 You ({timestamp}):\n"
@@ -447,32 +445,58 @@ class VSCodeEditor:
             header = f"\n🤖 AI Assistant ({timestamp}):\n"
             self.ai_conversation.insert(tk.END, header)
             self.ai_conversation.tag_add("ai_header", f"end-{len(header)}c", "end-1c")
-        
         # Add message content
         self.ai_conversation.insert(tk.END, message + "\n")
-        
-        # Apply syntax highlighting to code blocks
-        self.highlight_ai_code_blocks()
-        
+        # Apply formatting
+        self.format_ai_message()
         self.ai_conversation.see(tk.END)
         self.ai_conversation.config(state=tk.DISABLED)
 
-    def highlight_ai_code_blocks(self):
-        """Apply syntax highlighting to code blocks in AI conversation"""
+    def format_ai_message(self):
+        """Apply formatting to AI conversation: code blocks, bold, italic, bullets"""
         content = self.ai_conversation.get("1.0", tk.END)
-        
-        # Find code blocks (```python ... ```)
         import re
-        code_pattern = r'```python\n(.*?)\n```'
-        
+        # Clear previous tags
+        for tag in ["code_block", "bold", "italic", "bullet"]:
+            self.ai_conversation.tag_remove(tag, "1.0", tk.END)
+        # Code blocks (```python ... ``` or ``` ... ```)
+        code_pattern = r'```(?:python)?\\n(.*?)\\n```'
         for match in re.finditer(code_pattern, content, re.DOTALL):
             start_pos = match.start(1)
             end_pos = match.end(1)
-            
             start_idx = f"1.0+{start_pos}c"
             end_idx = f"1.0+{end_pos}c"
-            
             self.ai_conversation.tag_add("code_block", start_idx, end_idx)
+        # Bold (**text**)
+        for match in re.finditer(r'\\*\\*(.+?)\\*\\*', content):
+            start_pos = match.start(1)
+            end_pos = match.end(1)
+            start_idx = f"1.0+{start_pos}c"
+            end_idx = f"1.0+{end_pos}c"
+            self.ai_conversation.tag_add("bold", start_idx, end_idx)
+        # Italic (*text* or _text_)
+        for match in re.finditer(r'(?:\\*|_)([^\\*_]+?)(?:\\*|_)', content):
+            start_pos = match.start(1)
+            end_pos = match.end(1)
+            start_idx = f"1.0+{start_pos}c"
+            end_idx = f"1.0+{end_pos}c"
+            self.ai_conversation.tag_add("italic", start_idx, end_idx)
+        # Bullets (lines starting with • or -)
+        for match in re.finditer(r'^(\\s*[•\-] .+)$', content, re.MULTILINE):
+            start_pos = match.start(1)
+            end_pos = match.end(1)
+            start_idx = f"1.0+{start_pos}c"
+            end_idx = f"1.0+{end_pos}c"
+            self.ai_conversation.tag_add("bullet", start_idx, end_idx)
+        # Tag configs (call once)
+        self.ai_conversation.tag_configure("code_block", background="#23272e", foreground="#d4d4d4", font=("Consolas", 10), lmargin1=12, lmargin2=12, spacing1=6, spacing3=6)
+        self.ai_conversation.tag_configure("bold", font=("Arial", 9, "bold"))
+        self.ai_conversation.tag_configure("italic", font=("Arial", 9, "italic"))
+        self.ai_conversation.tag_configure("bullet", lmargin1=18, lmargin2=24)
+
+    def highlight_ai_code_blocks(self):
+        """(Deprecated) Use format_ai_message instead for advanced formatting."""
+        pass
 
     def copy_last_response(self):
         """Copy last AI response to clipboard"""
