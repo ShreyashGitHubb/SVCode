@@ -22,7 +22,6 @@ def fallback_response(user_input):
     else:
         return "Sorry, I didn't understand."
 
-# Example call (you can delete this part and call from your UI/app instead)
 if __name__ == "__main__":
     while True:
         q = input("Ask: ")
